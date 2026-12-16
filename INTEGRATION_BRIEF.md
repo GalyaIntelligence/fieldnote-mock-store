@@ -10,9 +10,10 @@ We want to learn how the integration process works for someone outside Galya: wh
 
 ## What you get
 
-- This store, running on your own Convex account (`npm install && npm run dev`).
+- This store, running on your machine (`npm install && npm run dev`, then choose to develop locally). No Convex account is needed; see the README.
 - A dev workspace secret key from Galya (sent separately). Store it on the deployment, never in the browser: `npx convex env set <NAME> <value>`.
-- Galya docs: https://galya.io/docs. The docs and examples use the development API host.
+- Galya docs: https://galya.io/docs.
+- Optionally, Galya's Convex component [`@galya/convex`](https://github.com/GalyaIntelligence/galya-convex) and its agent setup guide. The README has a ready-to-send prompt for a coding agent (Option A).
 - Existing store data, generated with `npx convex run simulate:runMany '{"count":1000}'`: about 1,000 shoppers with 30 days of history (roughly 20,000 events, 800 orders). Live traffic is available with `simulate:run` or `SIMULATE_TRAFFIC=on`.
 
 ## Where the store would connect to an external service

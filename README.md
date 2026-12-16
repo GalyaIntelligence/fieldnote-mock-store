@@ -17,7 +17,7 @@ The store ships with **no Galya code**. Places where an integration would connec
 
 ## Quick start
 
-You need Node 20 or newer and a free [Convex account](https://dashboard.convex.dev).
+You need Node 20 or newer. **No Convex account is needed**: the store can run entirely on your machine.
 
 ```bash
 git clone https://github.com/GalyaIntelligence/fieldnote-mock-store.git
@@ -26,7 +26,9 @@ npm install
 npm run dev
 ```
 
-The first run of `npm run dev` asks you to log in to Convex and create a project, then starts the backend and the storefront together. Open the URL it prints (usually http://localhost:5173). The catalog loads itself on first visit.
+The first run of `npm run dev` asks whether to create a Convex account or develop locally. Choose **develop locally (without an account)**: Convex downloads its open-source backend and runs it on your machine, with data stored in a `.convex` folder. It then starts the storefront. Open the URL it prints (usually http://localhost:5173). The catalog loads itself on first visit.
+
+Keep `npm run dev` running while you work: the local backend stops when it stops, and every `npx convex ...` command below talks to it.
 
 Then, in a second terminal, generate shopper history:
 
@@ -36,18 +38,56 @@ npx convex run simulate:runMany '{"count":1000}'
 
 This creates about 1,000 shoppers with 1 to 3 sessions each over the last 30 days (roughly 20,000 events and 800 orders). It takes about 20 seconds.
 
+**Running it from a coding agent?** In a non-interactive shell Convex never asks to log in: with no deployment configured, it sets up a local one automatically. `npm install && npx convex dev --once` deploys once; `npm run dev` keeps it running. The first run needs internet access to download the backend.
+
+**Prefer the cloud?** Choose "create an account" instead (free). Everything else is the same.
+
 ## Integrating Galya
 
-1. Read [INTEGRATION_BRIEF.md](./INTEGRATION_BRIEF.md).
-2. Get a development workspace key from your Galya contact.
-3. Store it on your Convex deployment, never in the browser:
-   ```bash
-   npx convex env set GALYA_API_KEY galya_sk_...
-   ```
-   Read it in Convex actions with `process.env.GALYA_API_KEY`.
-4. Follow the Galya docs at https://galya.io/docs.
+Read [INTEGRATION_BRIEF.md](./INTEGRATION_BRIEF.md) first. You need a Galya workspace secret key (`galya_sk_...`) from your Galya contact. The integration only makes outgoing calls to `https://api.galya.io`, so it works on a local backend with nothing exposed to the internet.
 
-The integration points:
+Store the key on your Convex deployment (local or cloud), never in the browser, `.env.local` or git:
+
+```bash
+npx convex env set GALYA_API_KEY galya_sk_...
+```
+
+There are two ways to build the integration. Both are fine; tell us which you used.
+
+### Option A: with a coding agent
+
+Galya publishes a Convex component, [`@galya/convex`](https://github.com/GalyaIntelligence/galya-convex), with a step-by-step setup guide written for agents ([`docs/agent-setup.md`](https://github.com/GalyaIntelligence/galya-convex/blob/main/docs/agent-setup.md)). With `npm run dev` running, open your agent (Claude Code, Cursor, Codex, ...) in this folder and send it this prompt:
+
+```text
+Integrate Galya into this Convex store using the @galya/convex component.
+
+1. Install it: npm install github:GalyaIntelligence/galya-convex
+2. Read node_modules/@galya/convex/docs/agent-setup.md and follow it step by step,
+   including every check. Use https://galya.io/docs as the API reference.
+3. Read INTEGRATION_BRIEF.md. Use its integration points: catalog seeding in
+   convex/catalog.ts, recordEvent in convex/events.ts, un-favorite in
+   convex/favorites.ts, and the four ranking actions in convex/ranking.ts.
+   Return source "personalized" from a ranking action only when Galya ranked
+   the list and the shopper has history (stateSource is not "cold_start" or "pooled").
+4. Send the existing catalog and the simulated shoppers' history (the events table)
+   to Galya with a re-runnable backfill.
+5. Ask me for the Galya key when you need it and have me store it with
+   npx convex env set GALYA_API_KEY. Never write it to a file.
+6. Verify personalization in store admin (#/admin): "Shop as" simulated shoppers with
+   different personas and compare their home rows; also check that the store still
+   works with an invalid key.
+7. Finish with the report described in agent-setup.md and INTEGRATION_BRIEF.md,
+   including every point where the docs or the component were unclear or wrong,
+   and every assumption you made.
+```
+
+Keep the agent's transcript if you can: it is useful evidence for the report.
+
+### Option B: by hand
+
+Use the component's [README](https://github.com/GalyaIntelligence/galya-convex#readme), or call the Galya API directly from Convex actions following https://galya.io/docs (`process.env.GALYA_API_KEY` is readable in this app's actions).
+
+### Integration points
 
 | Touchpoint | Code |
 | --- | --- |
@@ -91,6 +131,7 @@ npx convex run catalog:seed
 
 - **`Too many writes per second`** while generating history: free Convex deployments cap write throughput. `runMany` already paces itself and retries. If it still fails, run it with a smaller `count` a few times.
 - **Blank page saying `VITE_CONVEX_URL is not set`:** start with `npm run dev`, which runs Convex first and writes `.env.local`.
+- **`npx convex run` cannot connect:** the local backend only runs while `npm run dev` (or `npx convex dev`) is running.
 - **Product images missing in a headless browser:** the image CDN refuses headless user agents. Real browsers are fine. In Playwright, set a normal Chrome `userAgent`.
 
 ## Project layout
